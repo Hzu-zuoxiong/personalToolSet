@@ -59,6 +59,21 @@ export const constantRoutes = [
       }
     ]
   },
+  {
+    path: '/tools',
+    component: Layout,
+    redirect: '/tools/file-rename',
+    alwaysShow: true,
+    meta: { title: '工具箱', icon: 'file-rename' },
+    children: [
+      {
+        path: 'file-rename',
+        name: 'FileRename',
+        component: () => import('@/views/tools/fileRename/index'),
+        meta: { title: '文件智能命名' }
+      }
+    ]
+  },
   // 404 page must be placed at the end !!!
   { path: '*', redirect: '/404', hidden: true }
 ]

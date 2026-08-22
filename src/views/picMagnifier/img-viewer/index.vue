@@ -22,7 +22,6 @@
 </template>
 
 <script>
-import { isEmpty } from 'lodash'
 import viewer from './viewer.vue'
 
 export default {
@@ -69,7 +68,6 @@ export default {
     }
   },
   methods: {
-    isEmpty,
     toggleShowViewer() {
       this.showViewer = !this.showViewer
     }
