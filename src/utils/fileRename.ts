@@ -1,8 +1,26 @@
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.js'
+
 const STORAGE_KEY = 'kimi_file_rename_settings'
 
-export function loadSettings() {
+export interface RenameSettings {
+  baseUrl: string
+  apiKey: string
+  model: string
+}
+
+interface RecognizeResult {
+  category?: string
+  date?: string
+  institution?: string
+  summary?: string
+  content?: string
+  newName?: string
+  _debugImages?: string[]
+}
+
+export function loadSettings(): RenameSettings {
   const raw = localStorage.getItem(STORAGE_KEY)
-  const defaults = {
+  const defaults: RenameSettings = {
     baseUrl: 'https://api.moonshot.cn/v1',
     apiKey: '',
     model: 'kimi-k2-turbo-preview'
@@ -15,43 +33,43 @@ export function loadSettings() {
   }
 }
 
-export function saveSettings(settings) {
+export function saveSettings(settings: RenameSettings) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
 }
 
-function normalizeBaseUrl(url) {
+function normalizeBaseUrl(url: string) {
   return (url || '').replace(/\/$/, '')
 }
 
-function authHeaders(config) {
+function authHeaders(config: RenameSettings) {
   return {
     Authorization: `Bearer ${config.apiKey}`,
     Accept: 'application/json'
   }
 }
 
-function isVisionEndpoint(config) {
-  return /kimi(\-api|\.com\/coding)/i.test(config.baseUrl || '')
+function isVisionEndpoint(config: RenameSettings) {
+  return /kimi(-api|\.com\/coding)/i.test(config.baseUrl || '')
 }
 
-function isImageFile(file) {
+function isImageFile(file: File) {
   return /^image\//.test(file.type || '')
 }
 
-function isPdfFile(file) {
+function isPdfFile(file: File) {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '')
 }
 
-function readFileAsBase64(file) {
+function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
+    reader.onload = () => resolve(reader.result as string)
     reader.onerror = () => reject(new Error('读取本地文件失败'))
     reader.readAsDataURL(file)
   })
 }
 
-export async function recognizeFile(file, originalName, ext, config) {
+export async function recognizeFile(file: File, originalName: string, ext: string, config: RenameSettings) {
   if (isVisionEndpoint(config)) {
     if (isImageFile(file)) {
       const dataUrl = await readFileAsBase64(file)
@@ -80,14 +98,8 @@ export async function recognizeFile(file, originalName, ext, config) {
   return { content, result }
 }
 
-async function renderPdfToImagesAndText(file) {
-  let pdfjsLib
-  try {
-    const mod = await import('pdfjs-dist/legacy/build/pdf.js')
-    pdfjsLib = mod.default || mod
-  } catch (e) {
-    throw new Error('加载 PDF 渲染组件失败，请确认已安装 pdfjs-dist')
-  }
+async function renderPdfToImagesAndText(file: File) {
+  let pdf: pdfjsLib.PDFDocumentProxy
 
   // 使用本地 worker，避免跨域导致 cmaps 路径解析错误
   pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.js'
@@ -95,7 +107,6 @@ async function renderPdfToImagesAndText(file) {
   // cMapUrl 必须是绝对路径，否则 pdf.js worker 会基于 worker 脚本地址解析
   const cMapUrl = `${window.location.origin}/cmaps/`
 
-  let pdf
   try {
     const buffer = await file.arrayBuffer()
     pdf = await pdfjsLib.getDocument({
@@ -103,12 +114,12 @@ async function renderPdfToImagesAndText(file) {
       cMapUrl,
       cMapPacked: true
     }).promise
-  } catch (e) {
+  } catch (e: any) {
     throw new Error(`解析 PDF 失败：${e.message || '未知错误'}`)
   }
 
-  const images = []
-  const pageTexts = []
+  const images: string[] = []
+  const pageTexts: string[] = []
   for (let i = 1; i <= pdf.numPages; i++) {
     try {
       const page = await pdf.getPage(i)
@@ -116,8 +127,8 @@ async function renderPdfToImagesAndText(file) {
       // 1) 提取该页原始文字层
       const textContent = await page.getTextContent()
       const pageText = textContent.items
-        .map(item => item.str)
-        .filter(str => str.trim())
+        .map((item: any) => item.str)
+        .filter((str: string) => str.trim())
         .join(' ')
       if (pageText) {
         pageTexts.push(`--- 第 ${i} 页文字 ---\n${pageText}`)
@@ -128,6 +139,7 @@ async function renderPdfToImagesAndText(file) {
       const viewport = page.getViewport({ scale })
       const canvas = document.createElement('canvas')
       const ctx = canvas.getContext('2d')
+      if (!ctx) continue
       canvas.width = viewport.width
       canvas.height = viewport.height
       await page.render({ canvasContext: ctx, viewport }).promise
@@ -147,7 +159,7 @@ async function renderPdfToImagesAndText(file) {
   }
 }
 
-export async function uploadFile(file, config) {
+export async function uploadFile(file: File, config: RenameSettings) {
   const baseUrl = normalizeBaseUrl(config.baseUrl)
   const formData = new FormData()
   formData.append('file', file)
@@ -166,10 +178,10 @@ export async function uploadFile(file, config) {
   if (!data.id) {
     throw new Error('上传文件后未返回文件 ID')
   }
-  return data
+  return data as { id: string }
 }
 
-export async function getFileContent(fileId, config) {
+export async function getFileContent(fileId: string, config: RenameSettings) {
   const baseUrl = normalizeBaseUrl(config.baseUrl)
   const res = await fetch(`${baseUrl}/files/${fileId}/content`, {
     method: 'GET',
@@ -183,7 +195,7 @@ export async function getFileContent(fileId, config) {
   return data.content || ''
 }
 
-async function suggestFilenameByText(content, originalName, ext, config) {
+async function suggestFilenameByText(content: string, originalName: string, ext: string, config: RenameSettings) {
   const prompt = buildNamingPrompt(originalName, ext, content)
   const messages = [
     {
@@ -198,7 +210,7 @@ async function suggestFilenameByText(content, originalName, ext, config) {
   return requestCompletion(messages, config)
 }
 
-async function suggestFilenameByVision(dataUrl, originalName, ext, config) {
+async function suggestFilenameByVision(dataUrl: string, originalName: string, ext: string, config: RenameSettings) {
   const prompt = buildNamingPrompt(originalName, ext, '', true)
   const messages = [
     {
@@ -216,7 +228,7 @@ async function suggestFilenameByVision(dataUrl, originalName, ext, config) {
   return requestCompletion(messages, config)
 }
 
-async function suggestFilenameByVisionMultiple(dataUrls, pageText, originalName, ext, config) {
+async function suggestFilenameByVisionMultiple(dataUrls: string[], pageText: string, originalName: string, ext: string, config: RenameSettings) {
   const prompt = buildNamingPrompt(originalName, ext, pageText, true, dataUrls.length)
   const images = dataUrls.map(url => ({ type: 'image_url', image_url: { url: url }}))
   const messages = [
@@ -237,7 +249,7 @@ async function suggestFilenameByVisionMultiple(dataUrls, pageText, originalName,
   return result
 }
 
-async function requestCompletion(messages, config) {
+async function requestCompletion(messages: any[], config: RenameSettings): Promise<RecognizeResult> {
   const baseUrl = normalizeBaseUrl(config.baseUrl)
   const res = await fetch(`${baseUrl}/chat/completions`, {
     method: 'POST',
@@ -265,7 +277,7 @@ async function requestCompletion(messages, config) {
   return parsed
 }
 
-function buildNamingPrompt(originalName, ext, content, isVision = false, pageCount = 1) {
+function buildNamingPrompt(originalName: string, ext: string, content: string, isVision = false, pageCount = 1) {
   const sourceHint = isVision
     ? `以下医疗文件图片（共 ${pageCount} 页）`
     : '以下医疗文件内容'
@@ -295,7 +307,7 @@ function buildNamingPrompt(originalName, ext, content, isVision = false, pageCou
 ${content ? `\n已提取的文件文字内容（可能只包含模板/标签，手写或打印填写的实际值可能在图片里，请以图片为准）：\n${content}` : '（未提取到文字内容）'}`
 }
 
-function extractJson(text) {
+function extractJson(text: string): RecognizeResult | null {
   if (!text) return null
   const codeBlock = text.match(/```(?:json)?\s*([\s\S]*?)```/)
   const jsonText = codeBlock ? codeBlock[1].trim() : text.trim()

@@ -1,6 +1,6 @@
 <template>
   <div class="navbar">
-    <hamburger :is-active="sidebar.opened" class="hamburger-container" @toggleClick="toggleSideBar" />
+    <hamburger :is-active="sidebar.opened" class="hamburger-container" @toggle-click="toggleSideBar" />
 
     <breadcrumb class="breadcrumb-container" />
 
@@ -9,21 +9,23 @@
         <el-dropdown class="avatar-container" trigger="click">
           <div class="avatar-wrapper">
             <img :src="avatar || defaultAvatar" class="user-avatar">
-            <i class="el-icon-caret-bottom" />
+            <el-icon class="caret-bottom"><CaretBottom /></el-icon>
           </div>
-          <el-dropdown-menu slot="dropdown" class="user-dropdown">
-            <router-link to="/description">
-              <el-dropdown-item>
-                Home
+          <template #dropdown>
+            <el-dropdown-menu class="user-dropdown">
+              <router-link to="/description">
+                <el-dropdown-item>
+                  Home
+                </el-dropdown-item>
+              </router-link>
+              <a target="_blank" href="https://github.com/Hzu-zuoxiong/personalToolSet">
+                <el-dropdown-item>Github</el-dropdown-item>
+              </a>
+              <el-dropdown-item divided @click="logout">
+                <span style="display:block;">Log Out</span>
               </el-dropdown-item>
-            </router-link>
-            <a target="_blank" href="https://github.com/Hzu-zuoxiong/personalToolSet">
-              <el-dropdown-item>Github</el-dropdown-item>
-            </a>
-            <el-dropdown-item divided @click.native="logout">
-              <span style="display:block;">Log Out</span>
-            </el-dropdown-item>
-          </el-dropdown-menu>
+            </el-dropdown-menu>
+          </template>
         </el-dropdown>
       </template>
       <template v-else>
@@ -38,41 +40,37 @@
   </div>
 </template>
 
-<script>
-import { mapGetters } from 'vuex'
-import Breadcrumb from '@/components/Breadcrumb'
-import Hamburger from '@/components/Hamburger'
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import Breadcrumb from '@/components/Breadcrumb/index.vue'
+import Hamburger from '@/components/Hamburger/index.vue'
+import { useAppStore } from '@/store/modules/app'
+import { useUserStore } from '@/store/modules/user'
+import { CaretBottom } from '@element-plus/icons-vue'
 
-export default {
-  components: {
-    Breadcrumb,
-    Hamburger
-  },
-  computed: {
-    ...mapGetters([
-      'sidebar',
-      'token',
-      'avatar'
-    ]),
-    isLoggedIn() {
-      return !!this.token
-    },
-    defaultAvatar() {
-      return 'https://pic--bed.oss-cn-beijing.aliyuncs.com/blogMeterialPicture/logo/logo2.jpg?x-oss-process=style/base_waterMark'
-    }
-  },
-  methods: {
-    toggleSideBar() {
-      this.$store.dispatch('app/toggleSideBar')
-    },
-    goToLogin() {
-      this.$store.commit('user/SHOW_LOGIN_MODAL', this.$route.fullPath)
-    },
-    async logout() {
-      await this.$store.dispatch('user/logout')
-      this.$router.push(`/login?redirect=${this.$route.fullPath}`)
-    }
-  }
+const router = useRouter()
+const route = useRoute()
+const appStore = useAppStore()
+const userStore = useUserStore()
+
+const sidebar = computed(() => appStore.sidebar)
+const avatar = computed(() => userStore.avatar)
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+
+const defaultAvatar = 'https://pic--bed.oss-cn-beijing.aliyuncs.com/blogMeterialPicture/logo/logo2.jpg?x-oss-process=style/base_waterMark'
+
+function toggleSideBar() {
+  appStore.toggleSideBar()
+}
+
+function goToLogin() {
+  userStore.showLogin(route.fullPath)
+}
+
+async function logout() {
+  await userStore.logout()
+  router.push('/description')
 }
 </script>
 
@@ -147,7 +145,7 @@ export default {
           border-radius: 10px;
         }
 
-        .el-icon-caret-bottom {
+        .caret-bottom {
           cursor: pointer;
           position: absolute;
           right: -20px;

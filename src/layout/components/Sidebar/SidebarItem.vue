@@ -1,16 +1,16 @@
 <template>
-  <div v-if="!item.hidden">
-    <template v-if="hasOneShowingChild(item.children,item) && (!onlyOneChild.children||onlyOneChild.noShowingChildren)&&!item.alwaysShow">
+  <div v-if="!item.meta || !item.meta.hidden">
+    <template v-if="isOnlyOneChild && (!onlyOneChild.children || onlyOneChild.meta?.noShowingChildren) && !item.meta?.alwaysShow">
       <app-link v-if="onlyOneChild.meta" :to="resolvePath(onlyOneChild.path)">
-        <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{'submenu-title-noDropdown':!isNest}">
-          <item :icon="onlyOneChild.meta.icon||(item.meta&&item.meta.icon)" :title="onlyOneChild.meta.title" />
+        <el-menu-item :index="resolvePath(onlyOneChild.path)" :class="{'submenu-title-noDropdown': !isNest}">
+          <menu-item :icon="(onlyOneChild.meta.icon || (item.meta && item.meta.icon)) as string" :title="onlyOneChild.meta.title" />
         </el-menu-item>
       </app-link>
     </template>
 
-    <el-submenu v-else ref="subMenu" :index="resolvePath(item.path)" popper-append-to-body>
-      <template slot="title">
-        <item v-if="item.meta" :icon="item.meta && item.meta.icon" :title="item.meta.title" />
+    <el-sub-menu v-else :index="resolvePath(item.path)" popper-class="sidebar-popper">
+      <template #title>
+        <menu-item v-if="item.meta" :icon="item.meta.icon as string" :title="item.meta.title" />
       </template>
       <sidebar-item
         v-for="child in item.children"
@@ -20,76 +20,60 @@
         :base-path="resolvePath(child.path)"
         class="nest-menu"
       />
-    </el-submenu>
+    </el-sub-menu>
   </div>
 </template>
 
-<script>
-import path from 'path'
+<script setup lang="ts">
+import { computed } from 'vue'
+import path from 'path-browserify'
 import { isExternal } from '@/utils/validate'
-import Item from './Item'
-import AppLink from './Link'
-import FixiOSBug from './FixiOSBug'
+import MenuItem from './Item.vue'
+import AppLink from './Link.vue'
+import type { RouteRecordRaw, RouteMeta } from 'vue-router'
 
-export default {
-  name: 'SidebarItem',
-  components: { Item, AppLink },
-  mixins: [FixiOSBug],
-  props: {
-    // route object
-    item: {
-      type: Object,
-      required: true
-    },
-    isNest: {
-      type: Boolean,
-      default: false
-    },
-    basePath: {
-      type: String,
-      default: ''
-    }
-  },
-  data() {
-    // To fix https://github.com/PanJiaChen/vue-admin-template/issues/237
-    // TODO: refactor with render function
-    this.onlyOneChild = null
-    return {}
-  },
-  methods: {
-    hasOneShowingChild(children = [], parent) {
-      const showingChildren = children.filter(item => {
-        if (item.hidden) {
-          return false
-        } else {
-          // Temp set(will be used if only has one showing child)
-          this.onlyOneChild = item
-          return true
-        }
-      })
+interface SidebarItemProps {
+  item: RouteRecordRaw
+  isNest?: boolean
+  basePath?: string
+}
 
-      // When there is only one child router, the child router is displayed by default
-      if (showingChildren.length === 1) {
-        return true
-      }
+const props = withDefaults(defineProps<SidebarItemProps>(), {
+  isNest: false,
+  basePath: ''
+})
 
-      // Show parent if there are no child router to display
-      if (showingChildren.length === 0) {
-        this.onlyOneChild = { ... parent, path: '', noShowingChildren: true }
-        return true
-      }
+type OnlyOneChild = RouteRecordRaw & {
+  meta?: RouteMeta & { noShowingChildren?: boolean }
+}
 
-      return false
-    },
-    resolvePath(routePath) {
-      if (isExternal(routePath)) {
-        return routePath
-      }
-      if (isExternal(this.basePath)) {
-        return this.basePath
-      }
-      return path.resolve(this.basePath, routePath)
-    }
+// 过滤出需要显示的子路由（不修改状态，仅做计算）
+const showingChildren = computed(() => {
+  const children = props.item.children || []
+  return children.filter(child => !(child.meta && child.meta.hidden))
+})
+
+// 当只有一个可显示子路由（或没有）时，要展示的单一节点
+const onlyOneChild = computed<OnlyOneChild | null>(() => {
+  if (showingChildren.value.length === 1) {
+    return showingChildren.value[0] as unknown as OnlyOneChild
   }
+  if (showingChildren.value.length === 0) {
+    return { ...props.item, path: '', meta: { ...props.item.meta, noShowingChildren: true }} as unknown as OnlyOneChild
+  }
+  return null
+})
+
+// 是否满足"只展示一个子节点"的条件
+const isOnlyOneChild = computed(() => showingChildren.value.length <= 1)
+
+function resolvePath(routePath: string) {
+  if (isExternal(routePath)) {
+    return routePath
+  }
+  if (isExternal(props.basePath)) {
+    return props.basePath
+  }
+  return path.resolve(props.basePath, routePath)
 }
 </script>
