@@ -12,7 +12,7 @@
     "svgo": "svgo -f src/icons/svg --config=src/icons/svgo.yml",
     "lint": "eslint --ext .ts,.vue src",
     "lint:fix": "eslint --ext .ts,.vue src --fix",
-    "postinstall": "rm -rf public/cmaps public/pdf.worker.js public/pdf.worker.min.js && cp -R node_modules/pdfjs-dist/cmaps public/cmaps && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.js public/pdf.worker.js && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js public/pdf.worker.min.js"
+    "sync:pdfjs": "rm -rf public/cmaps public/pdf.worker.js public/pdf.worker.min.js && cp -R node_modules/pdfjs-dist/cmaps public/cmaps && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.js public/pdf.worker.js && cp node_modules/pdfjs-dist/legacy/build/pdf.worker.min.js public/pdf.worker.min.js"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",

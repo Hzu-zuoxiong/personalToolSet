@@ -255,6 +255,8 @@ const processing = ref(false)
 const contentDialogVisible = ref(false)
 const currentTask = ref<Task | null>(null)
 
+const CONCURRENCY = 3
+
 const canProcess = computed(() => settings.apiKey && !processing.value && tasks.value.length > 0)
 const hasResult = computed(() => tasks.value.some(item => item.status === 'success'))
 const isKimiCode = computed(() => /kimi(-api|\.com\/coding)/i.test(settings.baseUrl || ''))
@@ -331,10 +333,9 @@ async function processAll() {
     return
   }
   processing.value = true
-  for (const task of tasks.value) {
-    if (task.status === 'success') continue
-    await processTask(task)
-  }
+  // 多文件并发识别，但通过队列限制最大并发数，避免触发接口限制
+  const pendingTasks = tasks.value.filter(task => task.status !== 'success')
+  await runWithConcurrency(pendingTasks, CONCURRENCY, processTask)
   processing.value = false
 }
 
@@ -363,6 +364,21 @@ async function processTask(task: Task) {
     task.error = e.message || '识别失败'
     ElMessage.error(`${task.name} 处理失败：${task.error}`)
   }
+}
+
+async function runWithConcurrency<T>(
+  items: T[],
+  limit: number,
+  fn: (item: T) => Promise<void>
+) {
+  let index = 0
+  const workers = Array.from({ length: limit }, async () => {
+    while (index < items.length) {
+      const i = index++
+      await fn(items[i])
+    }
+  })
+  await Promise.all(workers)
 }
 
 function buildSuggestedName(result: any, ext: string) {

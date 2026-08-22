@@ -7,11 +7,6 @@ yarn-error.log*
 package-lock.json
 tests/**/coverage/
 
-# Generated files from pdfjs-dist
-public/cmaps/
-public/pdf.worker.js
-public/pdf.worker.min.js
-
 # Python virtual environment for local diagnostics
 .venv/
 

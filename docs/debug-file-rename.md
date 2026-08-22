@@ -6,7 +6,7 @@
 
 在 `src/views/tools/fileRename/index.vue` 中实现了“医疗文件智能命名”功能：用户上传病历/发票/证明等文件，前端把文件内容发给 Kimi / Moonshot 大模型，模型返回规范的中文文件名。
 
-项目使用：Vue 2 + Element UI + pdfjs-dist 2.16.105。
+项目使用：Vue 3 + Element Plus + Vite + pdfjs-dist 2.16.105。
 
 测试文件：`/Users/xiong/Downloads/1_44060125_0249763005_副本.pdf`（广东省医疗门诊收费票据）。
 
@@ -117,11 +117,13 @@
    ```js
    const cMapUrl = `${window.location.origin}/cmaps/`
    ```
-3. **自动复制资源**：
-   - 在 `package.json` 中增加 `postinstall` 脚本，每次 `npm install` 后自动把 `pdf.worker.js`、`pdf.worker.min.js` 和 `cmaps/` 从 `node_modules/pdfjs-dist` 复制到 `public/`。
-4. **忽略生成文件**：
-   - 在 `.gitignore` 中忽略 `public/cmaps/`、`public/pdf.worker.js`、`public/pdf.worker.min.js`，避免把 1.6MB+ 的生成文件提交到仓库。
-5. **Prompt 调整**：
+3. **静态资源维护**：
+   - `pdf.worker.js`、`pdf.worker.min.js` 和 `cmaps/` 从 `node_modules/pdfjs-dist` 复制到 `public/`，并作为项目静态资源提交到仓库。
+   - 在 `package.json` 中提供 `sync:pdfjs` 脚本，仅当主动升级 `pdfjs-dist` 版本时才需要执行同步：
+     ```bash
+     npm run sync:pdfjs
+     ```
+4. **Prompt 调整**：
    - 明确“优先使用已提取的文件文字内容；文字不完整时再对照页面图片补充”，避免模型被空白图片误导。
 
 ---
@@ -146,8 +148,8 @@
 
 ## 相关文件
 
-- `src/utils/fileRename.js`：PDF 渲染、API 调用、Prompt 构建。
+- `src/utils/fileRename.ts`：PDF 渲染、API 调用、Prompt 构建。
 - `src/views/tools/fileRename/index.vue`：页面交互与结果展示。
-- `vue.config.js`：devServer 代理配置。
-- `package.json`：`postinstall` 脚本。
-- `.gitignore`：忽略生成的 pdfjs 资源。
+- `vite.config.ts`：devServer 代理配置。
+- `package.json`：`sync:pdfjs` 脚本。
+- `.gitignore`：不再忽略 pdfjs 静态资源。

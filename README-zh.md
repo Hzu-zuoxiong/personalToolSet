@@ -51,6 +51,20 @@ npm run dev
 
 浏览器访问 [http://localhost:9528](http://localhost:9528)
 
+## PDF 识别资源说明
+
+医疗文件智能命名功能依赖 `pdfjs-dist`，其 worker 脚本和 CMap 文件已放在 `public/` 下：
+
+- `public/pdf.worker.js`
+- `public/pdf.worker.min.js`
+- `public/cmaps/`
+
+这些文件**默认已提交到仓库**，日常 `npm install` 后无需额外操作。只有当你主动升级 `pdfjs-dist` 版本时，才需要执行同步命令：
+
+```bash
+npm run sync:pdfjs
+```
+
 ## 发布
 
 ```bash
