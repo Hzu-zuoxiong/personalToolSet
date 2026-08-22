@@ -5,11 +5,7 @@
   </div>
 </template>
 
-<script>
-
-export default {
-  name: 'Description'
-}
+<script setup lang="ts">
 </script>
 
 <style lang="scss" scoped>

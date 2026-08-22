@@ -1,35 +1,20 @@
-<script>
-export default {
-  name: 'MenuItem',
-  functional: true,
-  props: {
-    icon: {
-      type: String,
-      default: ''
-    },
-    title: {
-      type: String,
-      default: ''
-    }
-  },
-  render(h, context) {
-    const { icon, title } = context.props
-    const vnodes = []
+<template>
+  <svg-icon v-if="icon && !isElementIcon" :icon-class="icon" />
+  <i v-if="icon && isElementIcon" :class="[icon, 'sub-el-icon']" />
+  <span v-if="title">{{ title }}</span>
+</template>
 
-    if (icon) {
-      if (icon.includes('el-icon')) {
-        vnodes.push(<i class={[icon, 'sub-el-icon']} />)
-      } else {
-        vnodes.push(<svg-icon icon-class={icon}/>)
-      }
-    }
+<script setup lang="ts">
+import { computed } from 'vue'
 
-    if (title) {
-      vnodes.push(<span slot='title'>{(title)}</span>)
-    }
-    return vnodes
-  }
+interface MenuItemProps {
+  icon?: string
+  title?: string
 }
+
+const props = defineProps<MenuItemProps>()
+
+const isElementIcon = computed(() => !!props.icon && props.icon.includes('el-icon'))
 </script>
 
 <style scoped>

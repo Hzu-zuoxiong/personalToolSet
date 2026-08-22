@@ -6,13 +6,18 @@
     </div>
 
     <el-card class="setting-card mar-t-20" shadow="never">
-      <div slot="header" class="card-header">
-        <span>API 设置</span>
-        <el-button type="text" @click="showSettings = !showSettings">
-          {{ showSettings ? '收起' : '展开' }}
-          <i :class="showSettings ? 'el-icon-arrow-up' : 'el-icon-arrow-down'" />
-        </el-button>
-      </div>
+      <template #header>
+        <div class="card-header">
+          <span>API 设置</span>
+          <el-button link @click="showSettings = !showSettings">
+            {{ showSettings ? '收起' : '展开' }}
+            <el-icon>
+              <ArrowUp v-if="showSettings" />
+              <ArrowDown v-else />
+            </el-icon>
+          </el-button>
+        </div>
+      </template>
       <el-form
         v-show="showSettings"
         ref="settingsForm"
@@ -46,10 +51,10 @@
         </div>
         <div class="quick-select mar-t-10">
           <span class="quick-select-label">快速切换：</span>
-          <el-button size="mini" @click="applyBaseUrl('/kimi-api')">Kimi Code 本地代理</el-button>
-          <el-button size="mini" @click="applyBaseUrl('https://api.kimi.com/coding/v1')">Kimi Code 直连</el-button>
-          <el-button size="mini" @click="applyBaseUrl('/moonshot-api')">Moonshot 本地代理</el-button>
-          <el-button size="mini" @click="applyBaseUrl('https://api.moonshot.cn/v1')">Moonshot 直连</el-button>
+          <el-button size="small" @click="applyBaseUrl('/kimi-api')">Kimi Code 本地代理</el-button>
+          <el-button size="small" @click="applyBaseUrl('https://api.kimi.com/coding/v1')">Kimi Code 直连</el-button>
+          <el-button size="small" @click="applyBaseUrl('/moonshot-api')">Moonshot 本地代理</el-button>
+          <el-button size="small" @click="applyBaseUrl('https://api.moonshot.cn/v1')">Moonshot 直连</el-button>
         </div>
         <el-alert
           class="mar-t-10"
@@ -90,11 +95,13 @@
         multiple
         :on-change="handleFileChange"
       >
-        <i class="el-icon-upload" />
+        <el-icon :size="40"><Upload /></el-icon>
         <div class="el-upload__text">
           将文件拖到此处，或 <em>点击上传</em>
         </div>
-        <div slot="tip" class="el-upload__tip">{{ uploadTip }}</div>
+        <template #tip>
+          <div class="el-upload__tip">{{ uploadTip }}</div>
+        </template>
       </el-upload>
 
       <div class="batch-actions mar-t-20">
@@ -103,66 +110,68 @@
           :disabled="!canProcess"
           @click="processAll"
         >
-          <i class="el-icon-magic-stick" /> 开始识别
+          <el-icon><MagicStick /></el-icon> 开始识别
         </el-button>
         <el-button :disabled="!hasResult" @click="copyAllNames">
-          <i class="el-icon-document-copy" /> 复制全部建议名
+          <el-icon><DocumentCopy /></el-icon> 复制全部建议名
         </el-button>
         <el-button :disabled="!hasResult" @click="downloadAll">
-          <i class="el-icon-download" /> 全部下载
+          <el-icon><Download /></el-icon> 全部下载
         </el-button>
         <el-button :disabled="!tasks.length" @click="clearTasks">
-          <i class="el-icon-delete" /> 清空列表
+          <el-icon><Delete /></el-icon> 清空列表
         </el-button>
       </div>
     </el-card>
 
     <el-card v-show="tasks.length" class="mar-t-20 result-card" shadow="never">
-      <div slot="header">识别结果</div>
+      <template #header>
+        <div>识别结果</div>
+      </template>
       <el-table :data="tasks" border stripe>
         <el-table-column type="index" label="序号" width="50" align="center" />
         <el-table-column label="原文件名" prop="name" min-width="160" show-overflow-tooltip />
         <el-table-column label="状态" width="100" align="center">
-          <template slot-scope="{ row }">
-            <el-tag :type="statusTagType(row.status)" size="mini">{{ statusText(row.status) }}</el-tag>
+          <template #default="{ row }">
+            <el-tag :type="statusTagType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="识别摘要" min-width="180" show-overflow-tooltip>
-          <template slot-scope="{ row }">
+          <template #default="{ row }">
             <span v-if="row.summary">{{ row.summary }}</span>
             <span v-else-if="row.error" class="error-text">{{ row.error }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column label="建议文件名" min-width="200" show-overflow-tooltip>
-          <template slot-scope="{ row }">
+          <template #default="{ row }">
             <span v-if="row.suggestedName" class="suggested-name">{{ row.suggestedName }}</span>
             <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="180" align="center" fixed="right">
-          <template slot-scope="{ row }">
+          <template #default="{ row }">
             <el-button
               v-if="row.status === 'success'"
-              type="text"
+              link
               size="small"
               @click="viewContent(row)"
             >内容</el-button>
             <el-button
               v-if="row.status === 'success'"
-              type="text"
+              link
               size="small"
               @click="copyName(row.suggestedName)"
             >复制</el-button>
             <el-button
               v-if="row.status === 'success'"
-              type="text"
+              link
               size="small"
               @click="downloadFile(row)"
             >下载</el-button>
             <el-button
               v-if="row.status === 'error'"
-              type="text"
+              link
               size="small"
               @click="retryTask(row)"
             >重试</el-button>
@@ -172,7 +181,7 @@
     </el-card>
 
     <el-dialog
-      :visible.sync="contentDialogVisible"
+      v-model="contentDialogVisible"
       title="识别内容"
       width="70%"
     >
@@ -199,255 +208,292 @@
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { reactive, ref, computed, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import {
+  Upload,
+  MagicStick,
+  DocumentCopy,
+  Download,
+  Delete,
+  ArrowUp,
+  ArrowDown
+} from '@element-plus/icons-vue'
+import type { UploadFile } from 'element-plus'
 import {
   loadSettings,
   saveSettings as persistSettings,
-  recognizeFile
+  recognizeFile,
+  type RenameSettings
 } from '@/utils/fileRename'
 
-const DEFAULT_SETTINGS = {
+const DEFAULT_SETTINGS: RenameSettings = {
   baseUrl: 'https://api.moonshot.cn/v1',
   apiKey: '',
   model: 'kimi-k2-turbo-preview'
 }
 
-export default {
-  name: 'FileRename',
-  data() {
-    return {
-      showSettings: true,
-      settings: { ...DEFAULT_SETTINGS },
-      tasks: [],
-      processing: false,
-      contentDialogVisible: false,
-      currentTask: null
-    }
-  },
-  computed: {
-    canProcess() {
-      return this.settings.apiKey && !this.processing && this.tasks.length > 0
-    },
-    hasResult() {
-      return this.tasks.some(item => item.status === 'success')
-    },
-    isKimiCode() {
-      return /kimi(\-api|\.com\/coding)/i.test(this.settings.baseUrl || '')
-    },
-    acceptTypes() {
-      return '.pdf,.png,.jpg,.jpeg'
-    },
-    uploadTip() {
-      return this.isKimiCode
-        ? 'Kimi Code 端点会把 PDF 在浏览器内逐页渲染成图片，再发给模型识别'
-        : '支持 pdf / png / jpg / jpeg，可一次选择多个文件'
-    }
-  },
-  created() {
-    this.settings = { ...DEFAULT_SETTINGS, ...loadSettings() }
-    if (this.settings.apiKey) {
-      this.showSettings = false
-    }
-  },
-  methods: {
-    saveSettings() {
-      if (!this.settings.apiKey) {
-        this.$message.warning('请先填写 API Key')
-        return
-      }
-      persistSettings({ ...this.settings })
-      this.$message.success('设置已保存')
-      this.showSettings = false
-    },
-    resetSettings() {
-      this.settings = { ...DEFAULT_SETTINGS }
-      persistSettings({ ...this.settings })
-      this.$message.info('已恢复默认设置')
-    },
-    applyBaseUrl(url) {
-      this.settings.baseUrl = url
-      this.$message.success(`已切换 Base URL 为：${url}`)
-    },
-    handleFileChange(file) {
-      const raw = file.raw
-      if (!raw) return
-      const ext = this.getExt(raw.name)
-      const exists = this.tasks.some(
-        item => item.name === raw.name && item.size === raw.size
-      )
-      if (exists) {
-        this.$message.warning(`${raw.name} 已在列表中`)
-        return
-      }
-      this.tasks.push({
-        id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
-        name: raw.name,
-        size: raw.size,
-        ext,
-        raw,
-        status: 'pending',
-        summary: '',
-        content: '',
-        suggestedName: '',
-        error: ''
-      })
-    },
-    getExt(filename) {
-      const idx = filename.lastIndexOf('.')
-      return idx > -1 ? filename.slice(idx) : ''
-    },
-    async processAll() {
-      if (!this.settings.apiKey) {
-        this.$message.warning('请先填写并保存 API Key')
-        this.showSettings = true
-        return
-      }
-      this.processing = true
-      for (const task of this.tasks) {
-        if (task.status === 'success') continue
-        await this.processTask(task)
-      }
-      this.processing = false
-    },
-    // 任务对象在当前组件内唯一，且 processAll 里是顺序 await，不存在真正的竞态；
-    // 关闭 eslint 的误报。
-    /* eslint-disable require-atomic-updates */
-    async processTask(task) {
-      try {
-        task.status = 'uploading'
-        task.error = ''
-        task.summary = ''
-        task.content = ''
-        task.suggestedName = ''
+interface Task {
+  id: string
+  name: string
+  size: number
+  ext: string
+  raw: File
+  status: string
+  summary: string
+  content: string
+  suggestedName: string
+  error: string
+  images?: string[]
+}
 
-        const { content, result } = await recognizeFile(
-          task.raw,
-          task.name,
-          task.ext,
-          this.settings
-        )
+const showSettings = ref(true)
+const settings = reactive<RenameSettings>({ ...DEFAULT_SETTINGS })
+const tasks = ref<Task[]>([])
+const processing = ref(false)
+const contentDialogVisible = ref(false)
+const currentTask = ref<Task | null>(null)
 
-        task.content = content || result.content || ''
-        task.images = result._debugImages || []
-        task.summary = result.summary || task.content.slice(0, 80).replace(/\s+/g, ' ')
-        task.suggestedName = this.buildSuggestedName(result, task.ext)
-        task.status = 'success'
-      } catch (e) {
-        task.status = 'error'
-        task.error = e.message || '识别失败'
-        this.$message.error(`${task.name} 处理失败：${task.error}`)
-      }
-    },
-    /* eslint-enable require-atomic-updates */
-    buildSuggestedName(result, ext) {
-      const date = result.date || ''
-      let base = result.newName || ''
-      if (!base) {
-        base = result.category || '未识别文件'
-      }
-      if (date && !base.includes(date)) {
-        base = `${base}_${date}`
-      }
-      return `${base}${ext}`
-    },
-    viewContent(task) {
-      this.currentTask = task
-      this.contentDialogVisible = true
-    },
-    retryTask(task) {
-      this.processTask(task)
-    },
-    copyName(name) {
-      if (!name) return
-      this.copyToClipboard(name)
-    },
-    copyAllNames() {
-      const names = this.tasks
-        .filter(item => item.status === 'success' && item.suggestedName)
-        .map(item => item.suggestedName)
-        .join('\n')
-      if (!names) return
-      this.copyToClipboard(names)
-    },
-    copyToClipboard(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-          this.$message.success('已复制到剪贴板')
-        }).catch(() => {
-          this.fallbackCopy(text)
-        })
-      } else {
-        this.fallbackCopy(text)
-      }
-    },
-    fallbackCopy(text) {
-      const textarea = document.createElement('textarea')
-      textarea.value = text
-      textarea.style.position = 'fixed'
-      textarea.style.opacity = '0'
-      document.body.appendChild(textarea)
-      textarea.select()
-      try {
-        document.execCommand('copy')
-        this.$message.success('已复制到剪贴板')
-      } catch (e) {
-        this.$message.error('复制失败，请手动复制')
-      }
-      document.body.removeChild(textarea)
-    },
-    downloadFile(task) {
-      if (!task.raw || !task.suggestedName) return
-      const url = URL.createObjectURL(task.raw)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = task.suggestedName
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      this.$message.success('已开始下载')
-    },
-    downloadAll() {
-      const successTasks = this.tasks.filter(
-        item => item.status === 'success' && item.suggestedName && item.raw
-      )
-      if (!successTasks.length) {
-        this.$message.warning('没有可下载的文件')
-        return
-      }
-      successTasks.forEach((task, index) => {
-        setTimeout(() => {
-          this.downloadFile(task)
-        }, index * 300)
-      })
-      this.$message.success(`已开始批量下载 ${successTasks.length} 个文件`)
-    },
-    clearTasks() {
-      this.tasks = []
-    },
-    statusText(status) {
-      const map = {
-        pending: '待识别',
-        uploading: '上传中',
-        extracting: '读取中',
-        naming: '命名中',
-        success: '完成',
-        error: '失败'
-      }
-      return map[status] || status
-    },
-    statusTagType(status) {
-      const map = {
-        pending: 'info',
-        uploading: '',
-        extracting: '',
-        naming: '',
-        success: 'success',
-        error: 'danger'
-      }
-      return map[status] || 'info'
-    }
+const canProcess = computed(() => settings.apiKey && !processing.value && tasks.value.length > 0)
+const hasResult = computed(() => tasks.value.some(item => item.status === 'success'))
+const isKimiCode = computed(() => /kimi(-api|\.com\/coding)/i.test(settings.baseUrl || ''))
+const acceptTypes = computed(() => '.pdf,.png,.jpg,.jpeg')
+const uploadTip = computed(() => {
+  return isKimiCode.value
+    ? 'Kimi Code 端点会把 PDF 在浏览器内逐页渲染成图片，再发给模型识别'
+    : '支持 pdf / png / jpg / jpeg，可一次选择多个文件'
+})
+
+onMounted(() => {
+  const saved = loadSettings()
+  Object.assign(settings, DEFAULT_SETTINGS, saved)
+  if (settings.apiKey) {
+    showSettings.value = false
   }
+})
+
+function saveSettings() {
+  if (!settings.apiKey) {
+    ElMessage.warning('请先填写 API Key')
+    return
+  }
+  persistSettings({ ...settings })
+  ElMessage.success('设置已保存')
+  showSettings.value = false
+}
+
+function resetSettings() {
+  Object.assign(settings, DEFAULT_SETTINGS)
+  persistSettings({ ...settings })
+  ElMessage.info('已恢复默认设置')
+}
+
+function applyBaseUrl(url: string) {
+  settings.baseUrl = url
+  ElMessage.success(`已切换 Base URL 为：${url}`)
+}
+
+function handleFileChange(file: UploadFile) {
+  const raw = file.raw
+  if (!raw) return
+  const ext = getExt(raw.name)
+  const exists = tasks.value.some(
+    item => item.name === raw.name && item.size === raw.size
+  )
+  if (exists) {
+    ElMessage.warning(`${raw.name} 已在列表中`)
+    return
+  }
+  tasks.value.push({
+    id: `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+    name: raw.name,
+    size: raw.size,
+    ext,
+    raw,
+    status: 'pending',
+    summary: '',
+    content: '',
+    suggestedName: '',
+    error: ''
+  })
+}
+
+function getExt(filename: string) {
+  const idx = filename.lastIndexOf('.')
+  return idx > -1 ? filename.slice(idx) : ''
+}
+
+async function processAll() {
+  if (!settings.apiKey) {
+    ElMessage.warning('请先填写并保存 API Key')
+    showSettings.value = true
+    return
+  }
+  processing.value = true
+  for (const task of tasks.value) {
+    if (task.status === 'success') continue
+    await processTask(task)
+  }
+  processing.value = false
+}
+
+async function processTask(task: Task) {
+  try {
+    task.status = 'uploading'
+    task.error = ''
+    task.summary = ''
+    task.content = ''
+    task.suggestedName = ''
+
+    const { content, result } = await recognizeFile(
+      task.raw,
+      task.name,
+      task.ext,
+      settings
+    )
+
+    task.content = (content || result.content || '') as string
+    task.images = result._debugImages || []
+    task.summary = result.summary || task.content.slice(0, 80).replace(/\s+/g, ' ')
+    task.suggestedName = buildSuggestedName(result, task.ext)
+    task.status = 'success'
+  } catch (e: any) {
+    task.status = 'error'
+    task.error = e.message || '识别失败'
+    ElMessage.error(`${task.name} 处理失败：${task.error}`)
+  }
+}
+
+function buildSuggestedName(result: any, ext: string) {
+  const date = result.date || ''
+  let base = result.newName || ''
+  if (!base) {
+    base = result.category || '未识别文件'
+  }
+  if (date && !base.includes(date)) {
+    base = `${base}_${date}`
+  }
+  return `${sanitizeFilename(base)}${ext}`
+}
+
+function sanitizeFilename(name: string): string {
+  if (!name) return '未命名文件'
+  // Windows / macOS / Linux 不允许的字符
+  return name
+    .replace(/[\\/:*?"<>|]/g, '_')
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .trim() || '未命名文件'
+}
+
+function viewContent(task: Task) {
+  currentTask.value = task
+  contentDialogVisible.value = true
+}
+
+function retryTask(task: Task) {
+  processTask(task)
+}
+
+function copyName(name: string) {
+  if (!name) return
+  copyToClipboard(name)
+}
+
+function copyAllNames() {
+  const names = tasks.value
+    .filter(item => item.status === 'success' && item.suggestedName)
+    .map(item => item.suggestedName)
+    .join('\n')
+  if (!names) return
+  copyToClipboard(names)
+}
+
+function copyToClipboard(text: string) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => {
+      ElMessage.success('已复制到剪贴板')
+    }).catch(() => {
+      fallbackCopy(text)
+    })
+  } else {
+    fallbackCopy(text)
+  }
+}
+
+function fallbackCopy(text: string) {
+  const textarea = document.createElement('textarea')
+  textarea.value = text
+  textarea.style.position = 'fixed'
+  textarea.style.opacity = '0'
+  document.body.appendChild(textarea)
+  textarea.select()
+  try {
+    document.execCommand('copy')
+    ElMessage.success('已复制到剪贴板')
+  } catch (e) {
+    ElMessage.error('复制失败，请手动复制')
+  }
+  document.body.removeChild(textarea)
+}
+
+function downloadFile(task: Task) {
+  if (!task.raw || !task.suggestedName) return
+  const url = URL.createObjectURL(task.raw)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = task.suggestedName
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  URL.revokeObjectURL(url)
+  ElMessage.success('已开始下载')
+}
+
+function downloadAll() {
+  const successTasks = tasks.value.filter(
+    item => item.status === 'success' && item.suggestedName && item.raw
+  )
+  if (!successTasks.length) {
+    ElMessage.warning('没有可下载的文件')
+    return
+  }
+  successTasks.forEach((task, index) => {
+    setTimeout(() => {
+      downloadFile(task)
+    }, index * 300)
+  })
+  ElMessage.success(`已开始批量下载 ${successTasks.length} 个文件`)
+}
+
+function clearTasks() {
+  tasks.value = []
+}
+
+function statusText(status: string) {
+  const map: Record<string, string> = {
+    pending: '待识别',
+    uploading: '上传中',
+    extracting: '读取中',
+    naming: '命名中',
+    success: '完成',
+    error: '失败'
+  }
+  return map[status] || status
+}
+
+function statusTagType(status: string) {
+  const map: Record<string, any> = {
+    pending: 'info',
+    uploading: '',
+    extracting: '',
+    naming: '',
+    success: 'success',
+    error: 'danger'
+  }
+  return map[status] || 'info'
 }
 </script>
 

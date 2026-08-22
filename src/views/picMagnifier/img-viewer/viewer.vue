@@ -8,10 +8,9 @@
       <span>
         &nbsp;图片仅供参考
       </span>
-      <i
-        class="el-icon-close viewer-close"
-        @click="closeViewer"
-      />
+      <el-icon class="viewer-close" @click="closeViewer">
+        <Close />
+      </el-icon>
     </div>
     <picZoom
       class="pic-zoom"
@@ -27,9 +26,7 @@
       :class="[imageIndex < 1 ? 'f-c-grey': 'f-c-white']"
       @click="preImage"
     >
-      <i
-        class="el-icon-arrow-left"
-      >&#xe646;</i>
+      <el-icon><ArrowLeft /></el-icon>
     </div>
     <div
       v-if="images.length > 1"
@@ -37,83 +34,66 @@
       :class="[imageIndex < images.length - 1 ? 'f-c-white': 'f-c-grey']"
       @click="nextImage"
     >
-      <i
-        class="el-icon-arrow-right"
-      >&#xe647;</i>
+      <el-icon><ArrowRight /></el-icon>
     </div>
   </div>
 </template>
 
-<script>
+<script setup lang="ts">
+import { ref, onMounted, onUnmounted } from 'vue'
+import { Close, ArrowLeft, ArrowRight } from '@element-plus/icons-vue'
 import picZoom from './picZoom.vue'
 
-export default {
-  components: {
-    picZoom
-  },
-  props: {
-    visible: {
-      type: Boolean,
-      default: false
-    },
-    // 图片数组
-    images: {
-      type: Array,
-      default: () => ([])
-    },
-    // 放大镜半径
-    originalRadius: {
-      type: Number,
-      default: 100
-    },
-    // 放大倍数
-    scale: {
-      type: Number,
-      default: 2
-    },
-    // 是否展示放大镜
-    isShowMagnifier: {
-      type: Boolean,
-      default: false
-    }
-  },
-  data() {
-    return {
-      imageIndex: 0
-    }
-  },
-  mounted() {
-    document.addEventListener('keyup', this.closeViewerByESC)
-  },
-  destroyed() {
-    document.removeEventListener('keyup', this.closeViewerByESC)
-  },
-  methods: {
-    closeViewer() {
-      this.$emit('update:visible', false)
-    },
-    /**
-     * 预览下一张图片
-     */
-    nextImage() {
-      if (this.imageIndex >= this.images.length - 1) return
-      if (this.imageIndex < this.images.length - 1) this.imageIndex += 1
-    },
-    /**
-     * 预览上一张图片
-     */
-    preImage() {
-      if (this.imageIndex === 0) return
-      this.imageIndex -= 1
-    },
-    /**
-     * esc 键关闭 photoViewer
-     */
-    closeViewerByESC(e) {
-      if (e.keyCode === 27) {
-        this.closeViewer()
-      }
-    }
+interface PicDTO {
+  picUrl: string
+  [key: string]: any
+}
+
+interface Props {
+  visible: boolean
+  images: PicDTO[]
+  originalRadius?: number
+  scale?: number
+  isShowMagnifier?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  originalRadius: 100,
+  scale: 2,
+  isShowMagnifier: false
+})
+
+const emit = defineEmits<{
+  (e: 'update:visible', value: boolean): void
+}>()
+
+const imageIndex = ref(0)
+
+onMounted(() => {
+  document.addEventListener('keyup', closeViewerByESC)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keyup', closeViewerByESC)
+})
+
+function closeViewer() {
+  emit('update:visible', false)
+}
+
+function nextImage() {
+  if (imageIndex.value >= props.images.length - 1) return
+  imageIndex.value += 1
+}
+
+function preImage() {
+  if (imageIndex.value === 0) return
+  imageIndex.value -= 1
+}
+
+function closeViewerByESC(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    closeViewer()
   }
 }
 </script>
@@ -146,8 +126,9 @@ export default {
     .viewer-close {
       display: inline-block;
       position: absolute;
-      top: 20 px;
+      top: 20px;
       right: 40px;
+      cursor: pointer;
     }
   }
   .part-desc-wrapper {
@@ -183,6 +164,7 @@ export default {
     height: 100px;
     font-size: 36px;
     text-align: center;
+    cursor: pointer;
   }
   .arrow-right {
     display: flex;
@@ -196,6 +178,7 @@ export default {
     height: 100px;
     font-size: 36px;
     text-align: center;
+    cursor: pointer;
   }
   .f-c-white {
     color: #ffffff;
