@@ -1,5 +1,6 @@
 'use strict'
 const path = require('path')
+const CopyWebpackPlugin = require('copy-webpack-plugin')
 const defaultSettings = require('./src/settings.js')
 
 function resolve(dir) {
@@ -35,6 +36,22 @@ module.exports = {
     overlay: {
       warnings: false,
       errors: true
+    },
+    proxy: {
+      '/kimi-api': {
+        target: 'https://api.kimi.com',
+        changeOrigin: true,
+        pathRewrite: {
+          '^/kimi-api': '/coding/v1'
+        }
+      },
+      '/moonshot-api': {
+        target: 'https://api.moonshot.cn',
+        changeOrigin: true,
+        pathRewrite: {
+          '^/moonshot-api': '/v1'
+        }
+      }
     }
   },
   configureWebpack: {
@@ -45,7 +62,15 @@ module.exports = {
       alias: {
         '@': resolve('src')
       }
-    }
+    },
+    plugins: [
+      new CopyWebpackPlugin([
+        {
+          from: resolve('node_modules/pdfjs-dist/cmaps'),
+          to: 'cmaps'
+        }
+      ])
+    ]
   },
   chainWebpack(config) {
     // it can improve the speed of the first screen, it is recommended to turn on preload

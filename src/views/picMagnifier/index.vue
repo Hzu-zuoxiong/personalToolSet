@@ -3,7 +3,7 @@
     <h1 class="picMagnifier-text fg-text-title">图片放大镜</h1>
     <div class="fg-text-primary">描述：实现图片预览时出现放大镜效果，并且可以进行放大缩小与拖拽</div>
     <div class="fg-text-primary mar-t-10">
-      博客：<a class="link" target="_bank" href="http://www.wuzuoxiong.top/2021/07/09/canvas-实现图片放大镜效果">http://www.wuzuoxiong.top/2021/07/09/canvas-实现图片放大镜效果</a>
+      博客：<a class="link" target="_blank" href="http://www.wuzuoxiong.top/2021/07/09/canvas-实现图片放大镜效果">http://www.wuzuoxiong.top/2021/07/09/canvas-实现图片放大镜效果</a>
     </div>
     <el-row>
       <el-col :span="12">

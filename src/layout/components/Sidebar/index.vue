@@ -28,10 +28,11 @@ export default {
   components: { SidebarItem, Logo },
   computed: {
     ...mapGetters([
-      'sidebar'
+      'sidebar',
+      'token'
     ]),
     routes() {
-      return this.$router.options.routes
+      return this.filterRoutes(this.$router.options.routes)
     },
     activeMenu() {
       const route = this.$route
@@ -50,6 +51,29 @@ export default {
     },
     isCollapse() {
       return !this.sidebar.opened
+    }
+  },
+  methods: {
+    filterRoutes(routes) {
+      const isLoggedIn = !!this.token
+      const result = []
+      routes.forEach(route => {
+        if (route.hidden) return
+        // private route requires login
+        if (route.meta && route.meta.requiresAuth && !isLoggedIn) {
+          return
+        }
+        // filter children recursively without mutating original route object
+        const filteredRoute = { ...route }
+        if (route.children && route.children.length) {
+          filteredRoute.children = this.filterRoutes(route.children)
+          if (!filteredRoute.children.length && route.meta && route.meta.requiresAuth) {
+            return
+          }
+        }
+        result.push(filteredRoute)
+      })
+      return result
     }
   }
 }

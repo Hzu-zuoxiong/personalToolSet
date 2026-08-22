@@ -11,6 +11,7 @@ import '@/styles/index.scss' // global css
 import App from './App'
 import store from './store'
 import router from './router'
+import { createRouterGuard } from './router/guard'
 
 import '@/icons' // icon
 import { PrismEditor } from 'vue-prism-editor'
@@ -23,6 +24,9 @@ Vue.use(ElementUI, { locale })
 
 Vue.component('PrismEditor', PrismEditor)
 Vue.config.productionTip = false
+
+// setup permission control
+createRouterGuard(router, store)
 
 new Vue({
   el: '#app',
