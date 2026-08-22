@@ -5,25 +5,35 @@
     <breadcrumb class="breadcrumb-container" />
 
     <div class="right-menu">
-      <el-dropdown class="avatar-container" trigger="click">
-        <div class="avatar-wrapper">
-          <img src="https://pic--bed.oss-cn-beijing.aliyuncs.com/blogMeterialPicture/logo/logo2.jpg?x-oss-process=style/base_waterMark" class="user-avatar">
-          <i class="el-icon-caret-bottom" />
-        </div>
-        <el-dropdown-menu slot="dropdown" class="user-dropdown">
-          <router-link to="/">
-            <el-dropdown-item>
-              Home
+      <template v-if="isLoggedIn">
+        <el-dropdown class="avatar-container" trigger="click">
+          <div class="avatar-wrapper">
+            <img :src="avatar || defaultAvatar" class="user-avatar">
+            <i class="el-icon-caret-bottom" />
+          </div>
+          <el-dropdown-menu slot="dropdown" class="user-dropdown">
+            <router-link to="/description">
+              <el-dropdown-item>
+                Home
+              </el-dropdown-item>
+            </router-link>
+            <a target="_blank" href="https://github.com/Hzu-zuoxiong/personalToolSet">
+              <el-dropdown-item>Github</el-dropdown-item>
+            </a>
+            <el-dropdown-item divided @click.native="logout">
+              <span style="display:block;">Log Out</span>
             </el-dropdown-item>
-          </router-link>
-          <a target="_blank" href="https://github.com/Hzu-zuoxiong/personalToolSet">
-            <el-dropdown-item>Github</el-dropdown-item>
-          </a>
-          <el-dropdown-item divided @click.native="logout">
-            <span style="display:block;">Log Out</span>
-          </el-dropdown-item>
-        </el-dropdown-menu>
-      </el-dropdown>
+          </el-dropdown-menu>
+        </el-dropdown>
+      </template>
+      <template v-else>
+        <el-button
+          type="primary"
+          size="small"
+          class="login-btn"
+          @click="goToLogin"
+        >登录</el-button>
+      </template>
     </div>
   </div>
 </template>
@@ -41,12 +51,22 @@ export default {
   computed: {
     ...mapGetters([
       'sidebar',
+      'token',
       'avatar'
-    ])
+    ]),
+    isLoggedIn() {
+      return !!this.token
+    },
+    defaultAvatar() {
+      return 'https://pic--bed.oss-cn-beijing.aliyuncs.com/blogMeterialPicture/logo/logo2.jpg?x-oss-process=style/base_waterMark'
+    }
   },
   methods: {
     toggleSideBar() {
       this.$store.dispatch('app/toggleSideBar')
+    },
+    goToLogin() {
+      this.$store.commit('user/SHOW_LOGIN_MODAL', this.$route.fullPath)
     },
     async logout() {
       await this.$store.dispatch('user/logout')
@@ -106,6 +126,11 @@ export default {
           background: rgba(0, 0, 0, .025)
         }
       }
+    }
+
+    .login-btn {
+      margin-right: 30px;
+      vertical-align: middle;
     }
 
     .avatar-container {

@@ -8,19 +8,22 @@
       </div>
       <app-main />
     </div>
+    <login-modal />
   </div>
 </template>
 
 <script>
 import { Navbar, Sidebar, AppMain } from './components'
 import ResizeMixin from './mixin/ResizeHandler'
+import LoginModal from '@/components/LoginModal'
 
 export default {
   name: 'Layout',
   components: {
     Navbar,
     Sidebar,
-    AppMain
+    AppMain,
+    LoginModal
   },
   mixins: [ResizeMixin],
   computed: {
