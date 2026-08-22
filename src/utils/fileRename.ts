@@ -69,6 +69,26 @@ function readFileAsBase64(file: File): Promise<string> {
   })
 }
 
+interface FetchOptions extends RequestInit {
+  timeout?: number
+}
+
+async function fetchWithTimeout(input: RequestInfo | URL, options: FetchOptions = {}): Promise<Response> {
+  const { timeout = 120000, ...rest } = options
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), timeout)
+  try {
+    return await fetch(input, { ...rest, signal: controller.signal })
+  } catch (e: any) {
+    if (e.name === 'AbortError') {
+      throw new Error('请求超时，请检查网络或稍后重试')
+    }
+    throw e
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 export async function recognizeFile(file: File, originalName: string, ext: string, config: RenameSettings) {
   if (isVisionEndpoint(config)) {
     if (isImageFile(file)) {
@@ -165,10 +185,11 @@ export async function uploadFile(file: File, config: RenameSettings) {
   formData.append('file', file)
   formData.append('purpose', 'file-extract')
 
-  const res = await fetch(`${baseUrl}/files`, {
+  const res = await fetchWithTimeout(`${baseUrl}/files`, {
     method: 'POST',
     headers: authHeaders(config),
-    body: formData
+    body: formData,
+    timeout: 300000
   })
 
   const data = await res.json().catch(() => ({}))
@@ -183,9 +204,10 @@ export async function uploadFile(file: File, config: RenameSettings) {
 
 export async function getFileContent(fileId: string, config: RenameSettings) {
   const baseUrl = normalizeBaseUrl(config.baseUrl)
-  const res = await fetch(`${baseUrl}/files/${fileId}/content`, {
+  const res = await fetchWithTimeout(`${baseUrl}/files/${fileId}/content`, {
     method: 'GET',
-    headers: authHeaders(config)
+    headers: authHeaders(config),
+    timeout: 120000
   })
 
   const data = await res.json().catch(() => ({}))
@@ -251,7 +273,7 @@ async function suggestFilenameByVisionMultiple(dataUrls: string[], pageText: str
 
 async function requestCompletion(messages: any[], config: RenameSettings): Promise<RecognizeResult> {
   const baseUrl = normalizeBaseUrl(config.baseUrl)
-  const res = await fetch(`${baseUrl}/chat/completions`, {
+  const res = await fetchWithTimeout(`${baseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
       ...authHeaders(config),
@@ -261,7 +283,8 @@ async function requestCompletion(messages: any[], config: RenameSettings): Promi
       model: config.model,
       messages,
       temperature: 1
-    })
+    }),
+    timeout: 180000
   })
 
   const data = await res.json().catch(() => ({}))

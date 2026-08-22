@@ -74,13 +74,4 @@ const router = createRouter({
   routes: [...constantRoutes, ...privateRoutes, fallbackRoute]
 })
 
-export function resetRouter() {
-  const newRouter = createRouter({
-    history: createWebHashHistory(),
-    routes: [...constantRoutes, ...privateRoutes, fallbackRoute]
-  })
-  // Vue Router 4 no longer exposes router.matcher publicly.
-  ;(router as any).matcher = (newRouter as any).matcher
-}
-
 export default router

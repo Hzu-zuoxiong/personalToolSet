@@ -2,6 +2,7 @@
   "name": "personal-tool-set",
   "version": "5.0.0",
   "description": "Personal tool set built with Vue 3 + Vite + TypeScript",
+  "type": "module",
   "author": "Pan <panfree23@gmail.com>",
   "scripts": {
     "dev": "vite",
